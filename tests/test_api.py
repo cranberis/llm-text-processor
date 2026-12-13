@@ -4,7 +4,7 @@
 Используем TestClient из FastAPI для тестирования HTTP-запросов.
 Мокаем вызовы к LLM через библиотеку responses, чтобы не зависеть от реального API.
 """
-import pytest
+
 import responses
 from fastapi.testclient import TestClient
 
@@ -43,11 +43,7 @@ class TestSummarizeEndpoint:
             f"{MOCK_API_URL}/chat/completions",
             json={
                 "choices": [
-                    {
-                        "message": {
-                            "content": "Краткое содержание тестового текста."
-                        }
-                    }
+                    {"message": {"content": "Краткое содержание тестового текста."}}
                 ]
             },
             status=200,
@@ -56,7 +52,10 @@ class TestSummarizeEndpoint:
         # 3. Отправляем запрос
         response = client.post(
             "/summarize",
-            json={"text": "Длинный тестовый текст для проверки суммаризации. " * 10, "max_tokens": 300}
+            json={
+                "text": "Длинный тестовый текст для проверки суммаризации. " * 10,
+                "max_tokens": 300,
+            },
         )
 
         # 4. Проверяем ответ
@@ -69,10 +68,7 @@ class TestSummarizeEndpoint:
 
     def test_summarize_validation_error_empty_text(self):
         """Пустой текст должен возвращать 422 Unprocessable Entity."""
-        response = client.post(
-            "/summarize",
-            json={"text": "", "max_tokens": 300}
-        )
+        response = client.post("/summarize", json={"text": "", "max_tokens": 300})
 
         assert response.status_code == 422
         data = response.json()
@@ -81,8 +77,7 @@ class TestSummarizeEndpoint:
     def test_summarize_validation_error_short_text(self):
         """Слишком короткий текст (меньше 50 символов) должен возвращать 422."""
         response = client.post(
-            "/summarize",
-            json={"text": "Короткий текст", "max_tokens": 300}
+            "/summarize", json={"text": "Короткий текст", "max_tokens": 300}
         )
 
         assert response.status_code == 422
@@ -92,8 +87,7 @@ class TestSummarizeEndpoint:
     def test_summarize_validation_error_whitespace_only(self):
         """Текст из одних пробелов должен возвращать 422."""
         response = client.post(
-            "/summarize",
-            json={"text": "   " * 20, "max_tokens": 300}
+            "/summarize", json={"text": "   " * 20, "max_tokens": 300}
         )
 
         assert response.status_code == 422
@@ -123,7 +117,10 @@ class TestSummarizeEndpoint:
         # 3. Отправляем запрос
         response = client.post(
             "/summarize",
-            json={"text": "Длинный тестовый текст для проверки суммаризации. " * 10, "max_tokens": 300}
+            json={
+                "text": "Длинный тестовый текст для проверки суммаризации. " * 10,
+                "max_tokens": 300,
+            },
         )
 
         # 4. Проверяем fallback-ответ
@@ -149,11 +146,7 @@ class TestSummarizeEndpoint:
             f"{MOCK_API_URL}/chat/completions",
             json={
                 "choices": [
-                    {
-                        "message": {
-                            "content": "Краткое содержание тестового текста."
-                        }
-                    }
+                    {"message": {"content": "Краткое содержание тестового текста."}}
                 ]
             },
             status=200,
@@ -162,7 +155,10 @@ class TestSummarizeEndpoint:
         # 3. Первый запрос (Cache MISS)
         response1 = client.post(
             "/summarize",
-            json={"text": "Длинный тестовый текст для проверки суммаризации. " * 10, "max_tokens": 300}
+            json={
+                "text": "Длинный тестовый текст для проверки суммаризации. " * 10,
+                "max_tokens": 300,
+            },
         )
         assert response1.status_code == 200
         data1 = response1.json()
@@ -171,7 +167,10 @@ class TestSummarizeEndpoint:
         # 4. Второй запрос с теми же параметрами (Cache HIT)
         response2 = client.post(
             "/summarize",
-            json={"text": "Длинный тестовый текст для проверки суммаризации. " * 10, "max_tokens": 300}
+            json={
+                "text": "Длинный тестовый текст для проверки суммаризации. " * 10,
+                "max_tokens": 300,
+            },
         )
         assert response2.status_code == 200
         data2 = response2.json()

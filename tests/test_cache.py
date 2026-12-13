@@ -7,6 +7,7 @@
 - Работу TTL (время жизни записей)
 - Логирование Cache HIT и Cache MISS
 """
+
 import time
 
 from app.cache import InMemoryCache
@@ -41,7 +42,7 @@ class TestInMemoryCache:
         """Сохранённое значение должно успешно получаться."""
         key = InMemoryCache.generate_key("Тест", 300)
         self.cache.set(key, "Результат суммаризации")
-        
+
         result = self.cache.get(key)
         assert result == "Результат суммаризации"
 
@@ -54,13 +55,13 @@ class TestInMemoryCache:
         """Запись должна исчезать после истечения TTL."""
         key = InMemoryCache.generate_key("Тест TTL", 300)
         self.cache.set(key, "Временный результат")
-        
+
         # Проверяем, что запись есть
         assert self.cache.get(key) == "Временный результат"
-        
+
         # Ждём истечения TTL (2 секунды + запас)
         time.sleep(2.1)
-        
+
         # Теперь запись должна исчезнуть
         result = self.cache.get(key)
         assert result is None

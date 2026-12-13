@@ -6,6 +6,7 @@ Pydantic-модели для валидации входных и выходны
 2. Генерацию схемы OpenAPI (Swagger UI) "из коробки".
 3. Защиту от некорректных данных на самом раннем этапе.
 """
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -13,20 +14,21 @@ class SummarizeRequest(BaseModel):
     """
     Модель запроса на суммаризацию текста.
     """
+
     text: str = Field(
         ...,
         min_length=50,
         max_length=10000,
-        description="Исходный текст для суммаризации (от 50 до 10000 символов)"
+        description="Исходный текст для суммаризации (от 50 до 10000 символов)",
     )
     max_tokens: int = Field(
         default=300,
         ge=50,
         le=1000,
-        description="Максимальное количество токенов в ответе (по умолчанию 300)"
+        description="Максимальное количество токенов в ответе (по умолчанию 300)",
     )
 
-    @field_validator('text')
+    @field_validator("text")
     @classmethod
     def text_must_not_be_empty_or_whitespace(cls, v: str) -> str:
         """
@@ -42,7 +44,10 @@ class SummarizeResponse(BaseModel):
     """
     Модель успешного ответа от сервиса.
     """
+
     summary: str = Field(..., description="Суммаризированный текст")
     model: str = Field(..., description="Использованная LLM-модель")
     cached: bool = Field(default=False, description="Был ли ответ взят из кеша")
-    processing_time_ms: float = Field(..., description="Время обработки запроса в миллисекундах")
+    processing_time_ms: float = Field(
+        ..., description="Время обработки запроса в миллисекундах"
+    )

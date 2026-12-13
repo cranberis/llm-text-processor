@@ -4,6 +4,7 @@
 Связывает воедино кеш, LLM-клиент и пост-обработку данных.
 Реализует полный пайплайн обработки запроса в соответствии с принципами production-like.
 """
+
 import time
 
 from app.cache import InMemoryCache
@@ -30,7 +31,9 @@ def process_summarization(request: SummarizeRequest) -> SummarizeResponse:
     6. Формирует и возвращает строгий Pydantic-ответ с метриками времени.
     """
     start_time = time.perf_counter()
-    logger.info("Начало обработки запроса на суммаризацию (длина текста: %d)", len(request.text))
+    logger.info(
+        "Начало обработки запроса на суммаризацию (длина текста: %d)", len(request.text)
+    )
 
     # 1. Генерация ключа кеша
     cache_key = InMemoryCache.generate_key(request.text, request.max_tokens)
@@ -46,7 +49,7 @@ def process_summarization(request: SummarizeRequest) -> SummarizeResponse:
             summary=cached_summary,
             model=llm_client.model,
             cached=True,
-            processing_time_ms=round(processing_time_ms, 2)
+            processing_time_ms=round(processing_time_ms, 2),
         )
 
     # 3. Сценарий Cache MISS: вызов LLM
@@ -62,7 +65,7 @@ def process_summarization(request: SummarizeRequest) -> SummarizeResponse:
             summary=fallback_text,
             model=llm_client.model,
             cached=False,
-            processing_time_ms=round(processing_time_ms, 2)
+            processing_time_ms=round(processing_time_ms, 2),
         )
 
     # 4. Пост-обработка (дополнительная очистка, если потребуется)
@@ -80,5 +83,5 @@ def process_summarization(request: SummarizeRequest) -> SummarizeResponse:
         summary=clean_summary,
         model=llm_client.model,
         cached=False,
-        processing_time_ms=round(processing_time_ms, 2)
+        processing_time_ms=round(processing_time_ms, 2),
     )

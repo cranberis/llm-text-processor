@@ -4,6 +4,7 @@
 Реализует in-memory кеш с поддержкой TTL (Time To Live).
 Позволяет избежать повторных дорогостоящих вызовов API для одинаковых запросов.
 """
+
 import hashlib
 import time
 from typing import Any, Optional
@@ -35,7 +36,7 @@ class InMemoryCache:
         Получает значение из кеша, если оно существует и не устарело.
         """
         cached_item = self._cache.get(key)
-        
+
         if cached_item is None:
             logger.debug("Cache MISS: ключ %s не найден", key)
             return None
@@ -53,10 +54,7 @@ class InMemoryCache:
         """
         Сохраняет значение в кеш с текущей меткой времени.
         """
-        self._cache[key] = {
-            "value": value,
-            "timestamp": time.time()
-        }
+        self._cache[key] = {"value": value, "timestamp": time.time()}
         logger.debug("Cache SET: сохранён результат для ключа %s", key)
 
     def clear(self) -> None:

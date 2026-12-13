@@ -8,6 +8,7 @@
 Это позволяет импортировать модуль в тестах без падения,
 а проверку критических секретов делать явно при старте приложения.
 """
+
 import os
 
 from dotenv import load_dotenv
@@ -32,8 +33,7 @@ GIGACHAT_AUTH_KEY: str = os.getenv("GIGACHAT_AUTH_KEY", "")
 
 # URL API GigaChat. По умолчанию используется продакшн-эндпоинт Сбера.
 GIGACHAT_API_URL: str = os.getenv(
-    "GIGACHAT_API_URL",
-    "https://gigachat.devices.sberbank.ru/api/v1"
+    "GIGACHAT_API_URL", "https://gigachat.devices.sberbank.ru/api/v1"
 )
 
 # Название модели GigaChat. "GigaChat" — базовая модель,

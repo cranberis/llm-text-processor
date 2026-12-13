@@ -12,6 +12,7 @@
 
 Уровень логирования настраивается через переменную окружения LOG_LEVEL.
 """
+
 import logging
 import sys
 
@@ -59,7 +60,7 @@ def setup_logger(name: str = "llm_text_processor") -> logging.Logger:
     # - %(message)s — само сообщение
     formatter = logging.Formatter(
         fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
+        datefmt="%Y-%m-%d %H:%M:%S",
     )
     console_handler.setFormatter(formatter)
 

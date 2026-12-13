@@ -7,9 +7,9 @@
 - Работаем без интернета
 - Можем симулировать любые сценарии (успех, таймаут, ошибка 5xx)
 """
+
 import pytest
 import responses
-from unittest.mock import patch
 
 from app.llm_client import GigaChatClient
 from app.config import GIGACHAT_API_URL
@@ -80,18 +80,16 @@ class TestGigaChatClientSummarize:
             f"{MOCK_API_URL}/chat/completions",
             json={
                 "choices": [
-                    {
-                        "message": {
-                            "content": "Краткое содержание тестового текста."
-                        }
-                    }
+                    {"message": {"content": "Краткое содержание тестового текста."}}
                 ]
             },
             status=200,
         )
 
         client = GigaChatClient()
-        result = client.summarize(text="Длинный тестовый текст для проверки.", max_tokens=300)
+        result = client.summarize(
+            text="Длинный тестовый текст для проверки.", max_tokens=300
+        )
 
         assert result == "Краткое содержание тестового текста."
 
@@ -145,8 +143,7 @@ class TestGigaChatClientSummarize:
 
         # Проверяем, что был только ОДИН запрос к /chat/completions (без ретрая)
         chat_requests = [
-            call for call in responses.calls
-            if "/chat/completions" in call.request.url
+            call for call in responses.calls if "/chat/completions" in call.request.url
         ]
         assert len(chat_requests) == 1
 
@@ -171,11 +168,7 @@ class TestGigaChatClientSummarize:
         responses.add(
             responses.POST,
             f"{MOCK_API_URL}/chat/completions",
-            json={
-                "choices": [
-                    {"message": {"content": "Успешный ответ после ретрая"}}
-                ]
-            },
+            json={"choices": [{"message": {"content": "Успешный ответ после ретрая"}}]},
             status=200,
         )
 
@@ -186,7 +179,6 @@ class TestGigaChatClientSummarize:
 
         # Проверяем, что было ДВА запроса к /chat/completions
         chat_requests = [
-            call for call in responses.calls
-            if "/chat/completions" in call.request.url
+            call for call in responses.calls if "/chat/completions" in call.request.url
         ]
         assert len(chat_requests) == 2
