@@ -58,3 +58,11 @@ class InMemoryCache:
             "timestamp": time.time()
         }
         logger.debug("Cache SET: сохранён результат для ключа %s", key)
+
+    def clear(self) -> None:
+        """
+        Очищает все записи в кеше.
+        Используется в тестах для изоляции тестовых сценариев.
+        """
+        self._cache.clear()
+        logger.info("Кеш очищен")
