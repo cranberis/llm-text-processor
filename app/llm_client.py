@@ -61,9 +61,14 @@ class GigaChatClient:
                 timeout=self.timeout,
             )
             response.raise_for_status()
-            self._token = response.json()["access_token"]
+            
+            # ИСПРАВЛЕНИЕ: сохраняем в локальную переменную с явным типом str
+            new_token: str = response.json()["access_token"]
+            self._token = new_token
+            
             logger.info("Токен доступа успешно получен")
-            return self._token
+            return new_token  # Возвращаем str, Pylance теперь доволен
+            
         except requests.exceptions.RequestException as e:
             logger.error("Ошибка при получении токена GigaChat: %s", e)
             raise RuntimeError("Не удалось получить токен доступа GigaChat") from e
