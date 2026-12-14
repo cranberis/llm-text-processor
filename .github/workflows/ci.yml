@@ -10,6 +10,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     
+    env:
+      GIGACHAT_AUTH_KEY: ci-test-key-dummy-value-not-real
+      GIGACHAT_API_URL: https://gigachat.devices.sberbank.ru/api/v1
+      GIGACHAT_MODEL: GigaChat
+      LLM_TIMEOUT: 30
+      LLM_MAX_RETRIES: 3
+      CACHE_TTL_SECONDS: 600
+      LOG_LEVEL: INFO
+    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -31,3 +40,4 @@ jobs:
       
       - name: Run tests
         run: pytest -v
+        
