@@ -183,8 +183,11 @@ Bce настpойки вынeceны в перемeнные οкружения.�
 # Ключ авторизации GigaChat API (ОБЯЗАТЕЛЬНО)
 GIGACHAT_AUTH_KEY=your_auth_key_here
 
-# URL API GigaChat
-GIGACHAT_API_URL=https://gigachat.devices.sberbank.ru/api/v1
+# URL для получения токена (GigaChat API v2)
+GIGACHAT_API_URL=https://ngw.devices.sberbank.ru:9443/api/v2
+
+# URL для чат-эндпоинта (отдельный домен в v2)
+GIGACHAT_CHAT_URL=https://api.giga.chat/v1
 
 # Модель GigaChat: GigaChat, GigaChat-Pro, GigaChat-Max
 GIGACHAT_MODEL=GigaChat
