@@ -12,13 +12,14 @@ import pytest
 import responses
 
 from app.llm_client import GigaChatClient
-from app.config import GIGACHAT_API_URL
+from app.config import GIGACHAT_API_URL, GIGACHAT_CHAT_URL
 
 
 # Базовый URL для мокирования (используем тот же, что в конфиге)
-# GIGACHAT_API_URL уже содержит /api/v1, поэтому пути будут:
-# {GIGACHAT_API_URL}/oauth и {GIGACHAT_API_URL}/chat/completions
+# GIGACHAT_API_URL содержит /api/v2 для oauth
+# GIGACHAT_CHAT_URL содержит /v1 для chat/completions
 MOCK_API_URL = GIGACHAT_API_URL
+MOCK_CHAT_URL = GIGACHAT_CHAT_URL
 
 
 class TestGigaChatClientToken:
@@ -77,7 +78,7 @@ class TestGigaChatClientSummarize:
         # Путь: {GIGACHAT_API_URL}/chat/completions (без дублирования /api/v1)
         responses.add(
             responses.POST,
-            f"{MOCK_API_URL}/chat/completions",
+            f"{MOCK_CHAT_URL}/chat/completions",
             json={
                 "choices": [
                     {"message": {"content": "Краткое содержание тестового текста."}}
@@ -107,7 +108,7 @@ class TestGigaChatClientSummarize:
         # Пустой ответ (без choices)
         responses.add(
             responses.POST,
-            f"{MOCK_API_URL}/chat/completions",
+            f"{MOCK_CHAT_URL}/chat/completions",
             json={"choices": []},
             status=200,
         )
@@ -131,7 +132,7 @@ class TestGigaChatClientSummarize:
         # Ошибка 400 (невалидный запрос) — должна сразу выбросить исключение
         responses.add(
             responses.POST,
-            f"{MOCK_API_URL}/chat/completions",
+            f"{MOCK_CHAT_URL}/chat/completions",
             json={"error": "Bad Request"},
             status=400,
         )
@@ -161,13 +162,13 @@ class TestGigaChatClientSummarize:
         # Первый запрос — ошибка 503, второй — успех
         responses.add(
             responses.POST,
-            f"{MOCK_API_URL}/chat/completions",
+            f"{MOCK_CHAT_URL}/chat/completions",
             json={"error": "Service Unavailable"},
             status=503,
         )
         responses.add(
             responses.POST,
-            f"{MOCK_API_URL}/chat/completions",
+            f"{MOCK_CHAT_URL}/chat/completions",
             json={"choices": [{"message": {"content": "Успешный ответ после ретрая"}}]},
             status=200,
         )

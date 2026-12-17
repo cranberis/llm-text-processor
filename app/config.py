@@ -36,6 +36,9 @@ GIGACHAT_API_URL: str = os.getenv(
     "GIGACHAT_API_URL", "https://gigachat.devices.sberbank.ru/api/v1"
 )
 
+# URL для chat/completions эндпоинта (в v2 API используется отдельный домен)
+GIGACHAT_CHAT_URL: str = os.getenv("GIGACHAT_CHAT_URL", "https://api.giga.chat/v1")
+
 # Название модели GigaChat. "GigaChat" — базовая модель,
 # есть также "GigaChat-Pro" и "GigaChat-Max" для разных задач.
 GIGACHAT_MODEL: str = os.getenv("GIGACHAT_MODEL", "GigaChat")

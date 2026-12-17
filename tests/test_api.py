@@ -9,7 +9,7 @@ import responses
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.config import GIGACHAT_API_URL
+from app.config import GIGACHAT_API_URL, GIGACHAT_CHAT_URL
 from app.services import cache
 
 # Создаём тестовый клиент
@@ -17,6 +17,7 @@ client = TestClient(app)
 
 # Базовый URL для мокирования
 MOCK_API_URL = GIGACHAT_API_URL
+MOCK_CHAT_URL = GIGACHAT_CHAT_URL
 
 
 class TestSummarizeEndpoint:
@@ -40,7 +41,7 @@ class TestSummarizeEndpoint:
         # 2. Мокируем запрос к модели
         responses.add(
             responses.POST,
-            f"{MOCK_API_URL}/chat/completions",
+            f"{MOCK_CHAT_URL}/chat/completions",
             json={
                 "choices": [
                     {"message": {"content": "Краткое содержание тестового текста."}}
@@ -109,7 +110,7 @@ class TestSummarizeEndpoint:
         for _ in range(3):  # 3 попытки (LLM_MAX_RETRIES=3)
             responses.add(
                 responses.POST,
-                f"{MOCK_API_URL}/chat/completions",
+                f"{MOCK_CHAT_URL}/chat/completions",
                 json={"error": "Service Unavailable"},
                 status=503,
             )
@@ -143,7 +144,7 @@ class TestSummarizeEndpoint:
         # 2. Мокируем запрос к модели (только один раз)
         responses.add(
             responses.POST,
-            f"{MOCK_API_URL}/chat/completions",
+            f"{MOCK_CHAT_URL}/chat/completions",
             json={
                 "choices": [
                     {"message": {"content": "Краткое содержание тестового текста."}}

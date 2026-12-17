@@ -20,6 +20,7 @@ import requests
 
 from app.config import (
     GIGACHAT_API_URL,
+    GIGACHAT_CHAT_URL,
     GIGACHAT_AUTH_KEY,
     GIGACHAT_MODEL,
     LLM_MAX_RETRIES,
@@ -33,6 +34,7 @@ class GigaChatClient:
 
     def __init__(self):
         self.api_url = GIGACHAT_API_URL
+        self.chat_url = GIGACHAT_CHAT_URL
         self.auth_key = GIGACHAT_AUTH_KEY
         self.model = GIGACHAT_MODEL
         self.timeout = LLM_TIMEOUT
@@ -56,7 +58,8 @@ class GigaChatClient:
         headers = {
             "Authorization": f"Basic {auth_b64}",
             "RqUID": str(uuid.uuid4()),
-            "Content-Type": "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
         }
 
         try:
@@ -104,7 +107,7 @@ class GigaChatClient:
                 )
 
                 response = requests.post(
-                    f"{self.api_url}/chat/completions",
+                    f"{self.chat_url}/chat/completions",
                     headers=headers,
                     json=payload,
                     timeout=self.timeout,
