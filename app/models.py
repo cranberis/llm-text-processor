@@ -43,11 +43,21 @@ class SummarizeRequest(BaseModel):
 class SummarizeResponse(BaseModel):
     """
     Модель успешного ответа от сервиса.
+
+    Поле `fallback` позволяет клиенту программно отличить реальный ответ LLM
+    от заглушки при недоступности провайдера — без парсинга текста summary.
     """
 
     summary: str = Field(..., description="Суммаризированный текст")
     model: str = Field(..., description="Использованная LLM-модель")
     cached: bool = Field(default=False, description="Был ли ответ взят из кеша")
+    fallback: bool = Field(
+        default=False,
+        description=(
+            "Признак того, что вернулась заглушка вместо реального ответа LLM. "
+            "True — провайдер недоступен, использован fallback-ответ."
+        ),
+    )
     processing_time_ms: float = Field(
         ..., description="Время обработки запроса в миллисекундах"
     )
