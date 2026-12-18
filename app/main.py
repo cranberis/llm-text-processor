@@ -52,7 +52,7 @@ app = FastAPI(
         500: {"description": "Внутренняя ошибка сервера"},
     },
 )
-async def summarize_text(request: SummarizeRequest) -> SummarizeResponse:
+def summarize_text(request: SummarizeRequest) -> SummarizeResponse:
     """
     Обработчик POST-запроса на суммаризацию.
     """

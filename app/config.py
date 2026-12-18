@@ -33,7 +33,7 @@ GIGACHAT_AUTH_KEY: str = os.getenv("GIGACHAT_AUTH_KEY", "")
 
 # URL API GigaChat. По умолчанию используется продакшн-эндпоинт Сбера.
 GIGACHAT_API_URL: str = os.getenv(
-    "GIGACHAT_API_URL", "https://gigachat.devices.sberbank.ru/api/v1"
+    "GIGACHAT_API_URL", "https://ngw.devices.sberbank.ru:9443/api/v2"
 )
 
 # URL для chat/completions эндпоинта (в v2 API используется отдельный домен)
