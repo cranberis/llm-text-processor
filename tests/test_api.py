@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.config import GIGACHAT_API_URL, GIGACHAT_CHAT_URL
-from app.services import cache
+from app.services import cache, llm_client
 
 # Создаём тестовый клиент
 client = TestClient(app)
@@ -24,8 +24,14 @@ class TestSummarizeEndpoint:
     """Тесты эндпоинта POST /summarize."""
 
     def setup_method(self):
-        """Очищаем кеш перед каждым тестом для изоляции тестовых сценариев."""
+        """
+        Очищаем кеш и сбрасываем состояние токена перед каждым тестом.
+        Это гарантирует изоляцию: каждый тест начинает с «чистого» клиента
+        и реально обращается к моку oauth, а не переиспользует токен прошлого теста.
+        """
         cache.clear()
+        llm_client._token = None
+        llm_client._token_expires_at = 0.0
 
     @responses.activate
     def test_summarize_success(self):
@@ -65,6 +71,7 @@ class TestSummarizeEndpoint:
         assert data["summary"] == "Краткое содержание тестового текста."
         assert data["model"] == "GigaChat"
         assert data["cached"] is False
+        assert data["fallback"] is False
         assert "processing_time_ms" in data
 
     def test_summarize_validation_error_empty_text(self):
@@ -97,7 +104,7 @@ class TestSummarizeEndpoint:
 
     @responses.activate
     def test_summarize_fallback_on_llm_error(self):
-        """При сбое LLM должен возвращаться fallback-ответ с HTTP 200."""
+        """При сбое LLM должен возвращаться fallback-ответ с HTTP 200 и флагом fallback=True."""
         # 1. Мокируем получение токена
         responses.add(
             responses.POST,
@@ -129,6 +136,7 @@ class TestSummarizeEndpoint:
         data = response.json()
         assert "⚠️ Сервис суммаризации временно недоступен" in data["summary"]
         assert data["cached"] is False
+        assert data["fallback"] is True
 
     @responses.activate
     def test_summarize_cache_hit(self):
@@ -176,7 +184,5 @@ class TestSummarizeEndpoint:
         assert response2.status_code == 200
         data2 = response2.json()
         assert data2["cached"] is True
+        assert data2["fallback"] is False
         assert data2["summary"] == "Краткое содержание тестового текста."
-
-        # 5. Проверяем, что ко второму запросу не было обращения к LLM
-        # (responses автоматически проверяет, что все замокированные запросы были использованы)
