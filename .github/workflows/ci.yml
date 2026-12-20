@@ -12,7 +12,8 @@ jobs:
     
     env:
       GIGACHAT_AUTH_KEY: ci-test-key-dummy-value-not-real
-      GIGACHAT_API_URL: https://gigachat.devices.sberbank.ru/api/v1
+      GIGACHAT_API_URL: https://ngw.devices.sberbank.ru:9443/api/v2
+      GIGACHAT_CHAT_URL: https://api.giga.chat/v1
       GIGACHAT_MODEL: GigaChat
       LLM_TIMEOUT: 30
       LLM_MAX_ATTEMPTS: 3
