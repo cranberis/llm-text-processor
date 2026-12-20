@@ -70,3 +70,55 @@ class TestInMemoryCache:
         # Теперь запись должна исчезнуть
         result = self.cache.get(key)
         assert result is None
+
+
+class TestCacheLogging:
+    """Тесты логирования событий кеша через caplog.
+
+    Проверяют, что ключевые события кеша (HIT/MISS) действительно записываются
+    в лог на заявленных уровнях — это то, что заявлено в README, но не было
+    покрыто тестами. Используется pytest-фикстура caplog, которая перехватывает
+    записи стандартного логгера без реального вывода в консоль/файл.
+    """
+
+    def setup_method(self):
+        """Создаём свежий экземпляр кеша перед каждым тестом."""
+        self.cache = InMemoryCache()
+
+    def test_cache_hit_is_logged_at_info_level(self, caplog):
+        """Cache HIT должен логироваться на уровне INFO."""
+        import logging
+
+        key = InMemoryCache.generate_key("Тест логов HIT", 300)
+        self.cache.set(key, "Значение")
+
+        # Первый get — MISS (запись только что создана, но get проверяет TTL)
+        # Второй get — HIT (запись уже в кеше)
+        self.cache.get(key)  # priming
+        with caplog.at_level(logging.INFO, logger="llm_text_processor"):
+            self.cache.get(key)
+
+        hit_messages = [
+            rec.message
+            for rec in caplog.records
+            if rec.levelno >= logging.INFO and "HIT" in rec.message.upper()
+        ]
+        assert len(hit_messages) >= 1, "Ожидалось логирование Cache HIT на уровне INFO"
+
+    def test_cache_miss_is_logged_at_debug_level(self, caplog):
+        """Cache MISS должен логироваться на уровне DEBUG."""
+        import logging
+
+        key = InMemoryCache.generate_key("Тест логов MISS", 300)
+        # Ключа нет в кеше — должен быть MISS
+        with caplog.at_level(logging.DEBUG, logger="llm_text_processor"):
+            self.cache.get(key)
+
+        miss_messages = [
+            rec.message
+            for rec in caplog.records
+            if rec.levelno >= logging.DEBUG and "MISS" in rec.message.upper()
+        ]
+        assert (
+            len(miss_messages) >= 1
+        ), "Ожидалось логирование Cache MISS на уровне DEBUG"
