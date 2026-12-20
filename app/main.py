@@ -4,6 +4,8 @@
 Определяет HTTP-эндпоинты, подключает документацию и валидирует настройки при старте.
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, status
 
 from app.config import validate_settings
@@ -11,16 +13,28 @@ from app.logger import logger
 from app.models import SummarizeRequest, SummarizeResponse
 from app.services import process_summarization
 
-# 1. Валидируем критические настройки при старте приложения.
-# Если GIGACHAT_AUTH_KEY отсутствует, приложение не запустится.
-validate_settings()
 
-# 2. Инициализация приложения с метаданными для Swagger UI (/docs)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Валидируем критические настройки при старте приложения.
+
+    Если GIGACHAT_AUTH_KEY отсутствует, приложение не запустится.
+    Валидация вынесена в жизненный цикл (lifespan), а не выполняется при
+    импорте модуля: это позволяет импортировать приложение в тестах без
+    заполненного .env — тесты используют моки и не требуют реальных секретов.
+    """
+    validate_settings()
+    logger.info("Настройки валидированы, сервис готов к работе")
+    yield
+
+
+# Инициализация приложения с метаданными для Swagger UI (/docs)
 app = FastAPI(
     title="LLM Text Summarizer",
     description="Сервис для суммаризации текста с использованием GigaChat API. "
     "Реализует кеширование, обработку ошибок и паттерны устойчивости.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 
