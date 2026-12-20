@@ -183,3 +183,112 @@ class TestGigaChatClientSummarize:
             call for call in responses.calls if "/chat/completions" in call.request.url
         ]
         assert len(chat_requests) == 2
+
+
+class TestGigaChatClientOAuthContract:
+    """Тесты формирования OAuth-запроса и жизненного цикла токена.
+
+    Проверяют не только успешность получения токена, но и корректность
+    самого HTTP-контракта: заголовок Authorization без двойного base64-
+    кодирования и обязательный параметр scope в теле. Именно эти аспекты
+    влияли на работоспособность интеграции с GigaChat v2, но не проверялись
+    предыдущими моками (мок возвращал токен независимо от формата запроса).
+    Также проверяется автоматическое обновление токена по expires_at и при 401.
+    """
+
+    @responses.activate
+    def test_oauth_request_has_correct_authorization_header(self):
+        """Заголовок Authorization должен содержать ключ как есть, без base64."""
+        responses.add(
+            responses.POST,
+            f"{MOCK_API_URL}/oauth",
+            json={"access_token": "mock_token", "expires_at": 9999999999},
+            status=200,
+        )
+        client = GigaChatClient()
+        client._fetch_token()
+
+        oauth_call = [call for call in responses.calls if "/oauth" in call.request.url][
+            0
+        ]
+        # Ключ передаётся как есть в схеме Basic (частая ошибка — двойной base64)
+        assert oauth_call.request.headers["Authorization"] == f"Basic {client.auth_key}"
+
+    @responses.activate
+    def test_oauth_request_includes_scope_in_body(self):
+        """Тело oauth-запроса должно содержать scope=GIGACHAT_API_PERS."""
+        responses.add(
+            responses.POST,
+            f"{MOCK_API_URL}/oauth",
+            json={"access_token": "mock_token", "expires_at": 9999999999},
+            status=200,
+        )
+        client = GigaChatClient()
+        client._fetch_token()
+
+        oauth_call = [call for call in responses.calls if "/oauth" in call.request.url][
+            0
+        ]
+        # requests кодирует dict в form-urlencoded: "scope=GIGACHAT_API_PERS"
+        body = oauth_call.request.body
+        body_str = body.decode("utf-8") if isinstance(body, bytes) else body
+        assert "scope=GIGACHAT_API_PERS" in body_str
+
+    @responses.activate
+    def test_expired_token_is_refreshed(self):
+        """Просроченный токен должен быть заменён новым запросом к oauth."""
+        responses.add(
+            responses.POST,
+            f"{MOCK_API_URL}/oauth",
+            json={"access_token": "fresh_token", "expires_at": 9999999999},
+            status=200,
+        )
+        client = GigaChatClient()
+        # Симулируем истёкший токен: expires_at в прошлом
+        client._token = "stale_token"
+        client._token_expires_at = 0.0
+
+        token = client._get_token()
+
+        assert token == "fresh_token"
+        oauth_calls = [call for call in responses.calls if "/oauth" in call.request.url]
+        assert len(oauth_calls) == 1  # был запрошен новый токен
+
+    @responses.activate
+    def test_token_refreshed_on_401(self):
+        """При 401 от chat/completions токен обновляется, запрос повторяется."""
+        # Два ответа oauth: первый при старте, второй после 401
+        responses.add(
+            responses.POST,
+            f"{MOCK_API_URL}/oauth",
+            json={"access_token": "token_1", "expires_at": 9999999999},
+            status=200,
+        )
+        responses.add(
+            responses.POST,
+            f"{MOCK_API_URL}/oauth",
+            json={"access_token": "token_2", "expires_at": 9999999999},
+            status=200,
+        )
+        # chat: первый ответ — 401, второй — успех
+        responses.add(
+            responses.POST,
+            f"{MOCK_CHAT_URL}/chat/completions",
+            json={"error": "Unauthorized"},
+            status=401,
+        )
+        responses.add(
+            responses.POST,
+            f"{MOCK_CHAT_URL}/chat/completions",
+            json={
+                "choices": [{"message": {"content": "Ответ после обновления токена"}}]
+            },
+            status=200,
+        )
+
+        client = GigaChatClient()
+        result = client.summarize(text="Тестовый текст", max_tokens=300)
+
+        assert result == "Ответ после обновления токена"
+        oauth_calls = [call for call in responses.calls if "/oauth" in call.request.url]
+        assert len(oauth_calls) == 2  # исходный + обновление после 401
