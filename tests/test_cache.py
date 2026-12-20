@@ -122,3 +122,36 @@ class TestCacheLogging:
         assert (
             len(miss_messages) >= 1
         ), "Ожидалось логирование Cache MISS на уровне DEBUG"
+
+
+class TestCacheEvictionAndModelKey:
+    """Тесты вытеснения по размеру и учёта модели в ключе кеша."""
+
+    def setup_method(self):
+        """Кеш с маленьким max_size для проверки вытеснения."""
+        self.cache = InMemoryCache(ttl_seconds=600, max_size=2)
+
+    def test_eviction_on_max_size(self):
+        """При переполнении oldest-запись вытесняется по FIFO."""
+        key1 = InMemoryCache.generate_key("Первый запрос", 300)
+        key2 = InMemoryCache.generate_key("Второй запрос", 300)
+        key3 = InMemoryCache.generate_key("Третий запрос", 300)
+
+        self.cache.set(key1, "Значение 1")
+        self.cache.set(key2, "Значение 2")
+
+        # Третий set должен вытеснить key1 (oldest)
+        self.cache.set(key3, "Значение 3")
+
+        assert self.cache.get(key1) is None, "Oldest-запись должна быть вытеснена"
+        assert self.cache.get(key2) == "Значение 2"
+        assert self.cache.get(key3) == "Значение 3"
+
+    def test_different_models_produce_different_keys(self):
+        """Разные модели (или версии промпта) дают разные ключи кеша."""
+        key_giga = InMemoryCache.generate_key("Текст", 300, model="GigaChat")
+        key_pro = InMemoryCache.generate_key("Текст", 300, model="GigaChat-Pro")
+        key_same = InMemoryCache.generate_key("Текст", 300, model="GigaChat")
+
+        assert key_giga != key_pro, "Разные модели должны давать разные ключи"
+        assert key_giga == key_same, "Одинаковые параметры — одинаковый ключ"

@@ -12,6 +12,11 @@ from app.llm_client import GigaChatClient
 from app.logger import logger
 from app.models import SummarizeRequest, SummarizeResponse
 
+# Версия системного промпта. При изменении промпта в llm_client.py
+# инкрементируйте эту константу — старые записи кеша автоматически
+# станут невалидными благодаря участию prompt_version в ключе кеша.
+PROMPT_VERSION = "v1"
+
 # Инициализируем синглтоны зависимостей на уровне модуля.
 # Это эффективнее, чем создавать их при каждом запросе.
 llm_client = GigaChatClient()
@@ -36,7 +41,12 @@ def process_summarization(request: SummarizeRequest) -> SummarizeResponse:
     )
 
     # 1. Генерация ключа кеша
-    cache_key = InMemoryCache.generate_key(request.text, request.max_tokens)
+    cache_key = InMemoryCache.generate_key(
+        request.text,
+        request.max_tokens,
+        model=llm_client.model,
+        prompt_version=PROMPT_VERSION,
+    )
 
     # 2. Проверка кеша
     cached_summary = cache.get(cache_key)
