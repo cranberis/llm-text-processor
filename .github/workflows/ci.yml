@@ -15,7 +15,7 @@ jobs:
       GIGACHAT_API_URL: https://gigachat.devices.sberbank.ru/api/v1
       GIGACHAT_MODEL: GigaChat
       LLM_TIMEOUT: 30
-      LLM_MAX_RETRIES: 3
+      LLM_MAX_ATTEMPTS: 3
       CACHE_TTL_SECONDS: 600
       LOG_LEVEL: INFO
     

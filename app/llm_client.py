@@ -23,7 +23,7 @@ from app.config import (
     GIGACHAT_CHAT_URL,
     GIGACHAT_AUTH_KEY,
     GIGACHAT_MODEL,
-    LLM_MAX_RETRIES,
+    LLM_MAX_ATTEMPTS,
     LLM_TIMEOUT,
 )
 from app.logger import logger
@@ -42,7 +42,7 @@ class GigaChatClient:
         self.auth_key = GIGACHAT_AUTH_KEY
         self.model = GIGACHAT_MODEL
         self.timeout = LLM_TIMEOUT
-        self.max_retries = LLM_MAX_RETRIES
+        self.max_attempts = LLM_MAX_ATTEMPTS
         self._token: Optional[str] = None
         self._token_expires_at: float = 0.0
 
@@ -66,7 +66,7 @@ class GigaChatClient:
           base64-кодирования — это частая ошибка, приводящая к 400 Bad Request).
         - В теле POST-запроса обязателен параметр scope=GIGACHAT_API_PERS.
 
-        При временных сетевых сбоях делает до max_retries попыток с
+        При временных сетевых сбоях делает до max_attempts попыток с
         экспоненциальной задержкой.
         """
         headers = {
@@ -78,12 +78,12 @@ class GigaChatClient:
         data = {"scope": "GIGACHAT_API_PERS"}
 
         last_error: Optional[Exception] = None
-        for attempt in range(self.max_retries):
+        for attempt in range(self.max_attempts):
             try:
                 logger.info(
                     "Получение токена доступа GigaChat (попытка %d/%d)",
                     attempt + 1,
-                    self.max_retries,
+                    self.max_attempts,
                 )
                 response = requests.post(
                     f"{self.api_url}/oauth",
@@ -114,10 +114,10 @@ class GigaChatClient:
                 logger.warning(
                     "Ошибка получения токена (попытка %d/%d): %s",
                     attempt + 1,
-                    self.max_retries,
+                    self.max_attempts,
                     e,
                 )
-                if attempt < self.max_retries - 1:
+                if attempt < self.max_attempts - 1:
                     sleep_time = 2**attempt
                     logger.info(
                         "Ожидание %d секунд перед повторной попыткой...", sleep_time
@@ -125,7 +125,7 @@ class GigaChatClient:
                     time.sleep(sleep_time)
 
         logger.error(
-            "Не удалось получить токен GigaChat после %d попыток", self.max_retries
+            "Не удалось получить токен GigaChat после %d попыток", self.max_attempts
         )
         raise RuntimeError("Не удалось получить токен доступа GigaChat") from last_error
 
@@ -156,12 +156,12 @@ class GigaChatClient:
         token = self._get_token()
         token_refreshed = False
 
-        for attempt in range(self.max_retries):
+        for attempt in range(self.max_attempts):
             try:
                 logger.info(
                     "Отправка запроса к GigaChat (попытка %d/%d)",
                     attempt + 1,
-                    self.max_retries,
+                    self.max_attempts,
                 )
                 headers = {
                     "Authorization": f"Bearer {token}",
@@ -190,7 +190,7 @@ class GigaChatClient:
                 # 3. 5xx — временный сбой, идём в retry
                 if response.status_code >= 500:
                     logger.warning("Ошибка сервера (5xx): %s", response.text)
-                    if attempt < self.max_retries - 1:
+                    if attempt < self.max_attempts - 1:
                         sleep_time = 2**attempt
                         logger.info(
                             "Ожидание %d секунд перед повторной попыткой...", sleep_time
@@ -215,7 +215,7 @@ class GigaChatClient:
                 )
 
             # Экспоненциальная задержка для таймаутов и сетевых ошибок
-            if attempt < self.max_retries - 1:
+            if attempt < self.max_attempts - 1:
                 sleep_time = 2**attempt
                 logger.info(
                     "Ожидание %d секунд перед повторной попыткой...", sleep_time
@@ -223,7 +223,7 @@ class GigaChatClient:
                 time.sleep(sleep_time)
 
         # Если все попытки исчерпаны
-        logger.error("Все %d попыток запроса к GigaChat исчерпаны", self.max_retries)
+        logger.error("Все %d попыток запроса к GigaChat исчерпаны", self.max_attempts)
         raise RuntimeError(
             "Не удалось получить ответ от GigaChat после нескольких попыток"
         )

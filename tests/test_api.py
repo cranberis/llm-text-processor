@@ -114,7 +114,7 @@ class TestSummarizeEndpoint:
         )
 
         # 2. Мокируем ошибку 503 от LLM (все попытки исчерпаны)
-        for _ in range(3):  # 3 попытки (LLM_MAX_RETRIES=3)
+        for _ in range(3):  # 3 попытки (LLM_MAX_ATTEMPTS=3)
             responses.add(
                 responses.POST,
                 f"{MOCK_CHAT_URL}/chat/completions",
