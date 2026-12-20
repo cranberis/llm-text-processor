@@ -51,16 +51,21 @@ class TestInMemoryCache:
         result = self.cache.get("несуществующий_ключ")
         assert result is None
 
-    def test_ttl_expiration(self):
-        """Запись должна исчезать после истечения TTL."""
+    def test_ttl_expiration(self, monkeypatch):
+        """Запись должна исчезать после истечения TTL (без реального ожидания)."""
         key = InMemoryCache.generate_key("Тест TTL", 300)
+
+        # Фиксируем время: monkeypatch подменяет time.time() на управляемое значение
+        fake_time = 1000.0
+        monkeypatch.setattr(time, "time", lambda: fake_time)
+
         self.cache.set(key, "Временный результат")
 
         # Проверяем, что запись есть
         assert self.cache.get(key) == "Временный результат"
 
-        # Ждём истечения TTL (2 секунды + запас)
-        time.sleep(2.1)
+        # Перематываем время на 2.1 секунды вперёд — TTL истёк
+        fake_time = 1002.1
 
         # Теперь запись должна исчезнуть
         result = self.cache.get(key)
