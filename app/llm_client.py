@@ -136,7 +136,9 @@ class GigaChatClient:
         Если текущий токен истёк или отсутствует — запрашивает новый через _fetch_token.
         """
         if self._is_token_valid():
-            assert self._token is not None  # Pylance: _is_token_valid гарантирует непустоту
+            assert (
+                self._token is not None
+            )  # Pylance: _is_token_valid гарантирует непустоту
             return self._token
         return self._fetch_token()
 
