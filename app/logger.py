@@ -1,80 +1,69 @@
 """
-Настройка логирования приложения.
+Модуль логирования.
 
-Используем стандартный модуль logging с форматированием,
-удобным для чтения в консоли и анализа в продакшне.
-
-Формат логов: ВРЕМЯ | УРОВЕНЬ | ИМЯ_ЛОГГЕРА | СООБЩЕНИЕ
-
-Пример:
-    2026-12-13 18:45:23 | INFO     | llm_text_processor | Запрос к LLM отправлен
-    2026-12-13 18:45:24 | ERROR    | llm_text_processor | Ошибка при вызове API: timeout
+Использует стандартный logging с JSON-форматтером для структурированного вывода.
+JSON-формат позволяет машиночитаемо парсить логи (grep по полям, отправка в ELK/Loki)
+и является следующим шагом после текстового формата.
 
 Уровень логирования настраивается через переменную окружения LOG_LEVEL.
+
+Пример использования в других модулях:
+    from app.logger import logger
+    logger.info("Приложение запущено")
+    logger.error("Произошла ошибка: %s", error_message)
 """
 
+import json
 import logging
 import sys
 
 from app.config import LOG_LEVEL
 
 
-def setup_logger(name: str = "llm_text_processor") -> logging.Logger:
+class JSONFormatter(logging.Formatter):
+    """Форматтер, сериализующий каждую запись лога в JSON-объект.
+
+    Поля: timestamp, level, logger, message. При наличии исключения
+    добавляется поле exc_info со стеком.
+    ensure_ascii=False — чтобы кириллица оставалась читаемой,
+    а не экранировалась в \\uXXXX.
     """
-    Создаёт и настраивает логгер для приложения.
 
-    Args:
-        name: Имя логгера. Используется для фильтрации логов
-              и отображения в формате "ВРЕМЯ | УРОВЕНЬ | ИМЯ | СООБЩЕНИЕ".
+    def format(self, record: logging.LogRecord) -> str:
+        log_entry = {
+            "timestamp": self.formatTime(record, datefmt="%Y-%m-%dT%H:%M:%S"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            log_entry["exc_info"] = self.formatException(record.exc_info)
+        return json.dumps(log_entry, ensure_ascii=False)
 
-    Returns:
-        Настроенный экземпляр логгера, готовый к использованию.
 
-    Пример использования:
-        from app.logger import logger
-        logger.info("Приложение запущено")
-        logger.error("Произошла ошибка: %s", error_message)
+def _setup_logger() -> logging.Logger:
+    """Настраивает и возвращает логгер приложения.
+
+    Функция приватная (нижнее подчёркивание): публичный API модуля —
+    готовый объект logger, который импортируют другие модули.
     """
-    # Создаём логгер с указанным именем
-    logger = logging.getLogger(name)
+    app_logger = logging.getLogger("llm_text_processor")
 
-    # Преобразуем строку уровня логирования в константу logging.
-    # Например, "INFO" -> logging.INFO, "DEBUG" -> logging.DEBUG.
-    # Если передано некорректное значение, по умолчанию используем INFO.
-    log_level = getattr(logging, LOG_LEVEL.upper(), logging.INFO)
+    # Преобразуем строку уровня из env в константу logging:
+    # "INFO" -> logging.INFO, "DEBUG" -> logging.DEBUG.
+    # При некорректном значении по умолчанию используем INFO.
+    app_logger.setLevel(getattr(logging, LOG_LEVEL.upper(), logging.INFO))
 
-    # Устанавливаем минимальный уровень логирования для логгера.
-    # Сообщения с уровнем ниже этого будут игнорироваться.
-    logger.setLevel(log_level)
+    # Выводим в stdout, а не stderr: при перенаправлении вывода
+    # (uvicorn > app.log) логи попадают в тот же поток, что и stdout сервера.
+    # Проверяем handlers перед добавлением: при повторном импорте модуля
+    # не хотим дублировать хэндлер и получать двойные строки в логах.
+    if not app_logger.handlers:
+        handler = logging.StreamHandler(sys.stdout)
+        handler.setFormatter(JSONFormatter())
+        app_logger.addHandler(handler)
 
-    # Создаём handler для вывода логов в консоль (stdout).
-    # Используем stdout вместо stderr, чтобы логи были видны
-    # при обычном перенаправлении вывода.
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setLevel(log_level)
-
-    # Формат вывода логов:
-    # - %(asctime)s — время события (год-месяц-день часы:минуты:секунды)
-    # - %(levelname)-8s — уровень логирования, выровненный по ширине 8 символов
-    # - %(name)s — имя логгера (для понимания, какой модуль написал лог)
-    # - %(message)s — само сообщение
-    formatter = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-    console_handler.setFormatter(formatter)
-
-    # Добавляем handler к логгеру, если он ещё не добавлен.
-    # Это важно: если setup_logger() вызовут несколько раз,
-    # мы не хотим дублировать handler и получать повторяющиеся логи.
-    if not logger.handlers:
-        logger.addHandler(console_handler)
-
-    return logger
+    return app_logger
 
 
-# Глобальный логгер для всего приложения.
-# Импортируем его в других модулях:
-#   from app.logger import logger
-#   logger.info("Сообщение")
-logger = setup_logger()
+logger = _setup_logger()
